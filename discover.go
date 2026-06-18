@@ -17,9 +17,15 @@ func Discover(ctx context.Context) (string, error) {
 
 	found := func(e dnssd.BrowseEntry) {
 		for _, ipa := range e.IPs {
+			if ip := ipa.To16(); ip != nil {
+				discovered = ip.String()
+				slog.DebugContext(ctx, "envoy discovered [v6]", "host", discovered, "name", e.Name)
+				cancelSearch()
+				return
+			}
 			if ip := ipa.To4(); ip != nil {
 				discovered = ip.String()
-				slog.DebugContext(ctx, "envoy discovered", "host", discovered, "name", e.Name)
+				slog.DebugContext(ctx, "envoy discovered [v4]", "host", discovered, "name", e.Name)
 				cancelSearch()
 				return
 			}

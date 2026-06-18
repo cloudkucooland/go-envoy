@@ -15,9 +15,9 @@ import (
 
 	"github.com/cloudkucooland/go-envoy"
 	"github.com/dustin/go-humanize"
+	"github.com/fatih/color"
 	"github.com/urfave/cli/v3"
 	"golang.org/x/sync/errgroup"
-    "github.com/fatih/color"
 )
 
 var envlog *slog.Logger
@@ -58,6 +58,11 @@ func main() {
 				Aliases: []string{"j"},
 				Usage:   "output raw JSON",
 			},
+			&cli.BoolFlag{
+				Name:    "debug",
+				Aliases: []string{"d"},
+				Usage:   "debug logging",
+			},
 		},
 
 		Commands: []*cli.Command{
@@ -71,7 +76,12 @@ func main() {
 		},
 	}
 
-	envlog = slog.New(slog.NewTextHandler(os.Stdout, nil))
+	var programLevel = new(slog.LevelVar)
+	handler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: programLevel})
+	if cmd.Root().Bool("debug") {
+		programLevel.Set(slog.LevelDebug)
+	}
+	envlog = slog.New(handler)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := cmd.Run(ctx, os.Args); err != nil {
