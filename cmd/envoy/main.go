@@ -73,6 +73,7 @@ func main() {
 			info,
 			inventory,
 			status,
+			tuiCommand,
 		},
 	}
 

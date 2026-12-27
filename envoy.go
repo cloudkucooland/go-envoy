@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -18,9 +20,33 @@ type Envoy struct {
 	token  string
 }
 
+func normalizeHost(host string) string {
+	host = strings.TrimSpace(host)
+	if host == "" {
+		return host
+	}
+
+	if ap, err := netip.ParseAddrPort(host); err == nil {
+		if ap.Addr().Is6() {
+			return "[" + ap.Addr().String() + "]:" + strconv.Itoa(int(ap.Port()))
+		}
+		return host
+	}
+
+	trimmed := strings.TrimPrefix(strings.TrimSuffix(host, "]"), "[")
+	if addr, err := netip.ParseAddr(trimmed); err == nil {
+		if addr.Is6() {
+			return "[" + trimmed + "]"
+		}
+		return trimmed
+	}
+
+	return host
+}
+
 func New(host, token string) *Envoy {
 	return &Envoy{
-		host:   host,
+		host:   normalizeHost(host),
 		token:  strings.TrimSpace(token),
 		client: newClient(),
 	}
